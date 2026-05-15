@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Meal Planner"/>
+<meta name="theme-color" content="#0c1018"/>
+<title>🍽 Weekly Table</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#0c1018;color:#e8e4dc;font-family:Georgia,'Times New Roman',serif;font-size:16px;overscroll-behavior:none}
+button{cursor:pointer;font-family:inherit}
+input,select{font-family:inherit}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:#2a3347;border-radius:4px}
+#app{min-height:100vh;display:flex;flex-direction:column}
+#header{background:#0f1623;border-bottom:1px solid #1a2335;padding:14px 16px 0;position:sticky;top:0;z-index:100;padding-top:max(14px,env(safe-area-inset-top))}
+#header-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px}
+#app-title{font-size:20px;font-weight:700;color:#f9fafb}
+#app-sub{font-size:11px;color:#374151;font-family:monospace;letter-spacing:.08em;margin-top:2px}
+.sync-row{display:flex;align-items:center;gap:6px}
+.sync-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;transition:background .3s}
+.sync-label{font-size:11px;color:#6b7280;font-family:monospace}
+.user-chip{font-size:11px;color:#4b5563;background:rgba(255,255,255,.05);border:1px solid #2a3347;border-radius:12px;padding:2px 8px;cursor:pointer;font-family:inherit}
+.sync-meta{font-size:10px;color:#374151;margin-top:2px;text-align:right}
+#tabs{display:flex;margin-top:8px}
+.tab{padding:9px 14px;font-size:13px;background:transparent;color:#6b7280;border:none;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap}
+.tab.active{background:#111827;color:#e8e4dc;border-bottom-color:#34d399}
+#content{flex:1;max-width:760px;width:100%;margin:0 auto;padding:20px 16px 80px}
+.card{background:#0f1623;border:1px solid #1a2335;border-radius:10px;overflow:hidden;margin-bottom:8px}
+.card-inner{padding:12px 14px;display:flex;align-items:flex-start;gap:10px}
+.day-label{min-width:52px;font-size:10px;font-family:monospace;color:#374151;padding-top:3px;flex-shrink:0}
+.meal-name{font-size:15px;font-weight:600;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meal-meta{display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap}
+.side-row{border-top:1px solid #1a2335;padding:7px 14px 7px 76px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.013);font-size:13px;color:#9ca3af}
+.side-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge-quick{font-size:10px;font-family:monospace;font-weight:700;letter-spacing:.06em;padding:2px 8px;border-radius:10px;background:rgba(52,211,153,.12);color:#34d399;border:1px solid rgba(52,211,153,.25);white-space:nowrap;flex-shrink:0}
+.badge-involved{font-size:10px;font-family:monospace;font-weight:700;letter-spacing:.06em;padding:2px 8px;border-radius:10px;background:rgba(167,139,250,.12);color:#a78bfa;border:1px solid rgba(167,139,250,.25);white-space:nowrap;flex-shrink:0}
+.note-text{font-size:11px;color:#6b7280;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.btn-icon{background:transparent;border:1px solid #2a3347;border-radius:6px;color:#6b7280;padding:4px 9px;font-size:14px;flex-shrink:0;line-height:1}
+.btn-sm{background:transparent;border:1px solid #2a3347;border-radius:6px;color:#6b7280;padding:4px 9px;font-size:12px;flex-shrink:0;font-family:inherit;white-space:nowrap}
+.btn-primary{width:100%;padding:13px;border-radius:10px;border:none;background:linear-gradient(135deg,#059669,#047857);color:#fff;font-size:15px;font-weight:700;letter-spacing:.02em;box-shadow:0 4px 18px rgba(5,150,105,.28);font-family:inherit}
+.btn-add-green{padding:8px 16px;border-radius:8px;border:1px solid #34d399;background:transparent;color:#34d399;font-size:13px;font-weight:600;font-family:inherit}
+.btn-add-orange{padding:8px 16px;border-radius:8px;border:1px solid #fb923c;background:transparent;color:#fb923c;font-size:13px;font-weight:600;font-family:inherit}
+.diff-toggle-quick{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;border:none;background:rgba(52,211,153,.15);color:#34d399;font-size:11px;font-weight:700;letter-spacing:.06em;white-space:nowrap}
+.diff-toggle-involved{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;border:none;background:rgba(167,139,250,.15);color:#a78bfa;font-size:11px;font-weight:700;letter-spacing:.06em;white-space:nowrap}
+.inp{width:100%;padding:9px 12px;border-radius:8px;border:1px solid #2a3347;background:#0c1018;color:#e8e4dc;font-size:14px;outline:none;font-family:inherit}
+.inp:focus{border-color:#34d399}
+select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7280' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+.config-box{background:#0f1623;border:1px solid #1a2335;border-radius:12px;padding:14px 18px;margin-bottom:14px}
+.config-label{font-size:11px;color:#6b7280;letter-spacing:.12em;text-transform:uppercase;margin-bottom:10px;font-family:monospace}
+.day-config-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;position:relative}
+.busy-btn{padding:4px 10px;border-radius:16px;font-size:12px;border:1px solid #2a3347;background:transparent;color:#4b5563;min-width:42px;flex-shrink:0;font-family:inherit}
+.busy-btn.on{border-color:#f97316;background:rgba(249,115,22,.1);color:#fb923c}
+.day-type-btn{display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;border:1px solid;font-family:inherit}
+.dt-dropdown{position:absolute;left:0;top:calc(100% + 4px);z-index:50;background:#1a2335;border:1px solid #2a3347;border-radius:10px;padding:6px;min-width:180px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.dt-option{display:flex;align-items:center;gap:8px;width:100%;padding:8px 12px;border-radius:7px;border:none;background:transparent;color:#9ca3af;font-size:13px;text-align:left;font-family:inherit}
+.dt-option.selected{background:rgba(255,255,255,.07);font-weight:700}
+.dt-option-label{font-size:13px;font-weight:600;color:#e8e4dc}
+.dt-option.selected .dt-option-label{color:inherit}
+.dt-option-sub{font-size:10px;color:#4b5563}
+.special-card{border-radius:10px;padding:14px 16px;display:flex;align-items:center;gap:12px;margin-bottom:8px;border:1px solid}
+.grocery-progress{height:4px;background:#1a2335;border-radius:2px;overflow:hidden;margin-bottom:20px}
+.grocery-progress-bar{height:100%;background:linear-gradient(90deg,#34d399,#059669);border-radius:2px;transition:width .3s}
+.grocery-cat-head{font-size:11px;font-family:monospace;letter-spacing:.14em;color:#374151;text-transform:uppercase;margin-bottom:8px;padding-bottom:5px;border-bottom:1px solid #1a2335}
+.grocery-item{display:flex;align-items:center;gap:11px;padding:9px 13px;border-radius:8px;border:1px solid #1a2335;background:#0f1623;margin-bottom:4px;transition:all .15s;cursor:pointer}
+.grocery-item.checked{opacity:.5;background:rgba(52,211,153,.04);border-color:rgba(52,211,153,.14)}
+.grocery-cb{width:17px;height:17px;border-radius:4px;border:2px solid #2a3347;background:transparent;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:10px;color:#0c1018;font-weight:800}
+.grocery-cb.on{border-color:#34d399;background:#34d399}
+.grocery-name{flex:1;font-size:14px;text-transform:capitalize}
+.grocery-name.checked{text-decoration:line-through;color:#4b5563}
+.tag-side{font-size:10px;font-family:monospace;color:#60a5fa;background:rgba(96,165,250,.1);padding:2px 6px;border-radius:10px;flex-shrink:0}
+.tag-multi{font-size:10px;font-family:monospace;color:#34d399;background:rgba(52,211,153,.1);padding:2px 7px;border-radius:10px;flex-shrink:0}
+.lib-tabs{display:flex;border-bottom:1px solid #1a2335;margin-bottom:20px}
+.lib-tab{padding:8px 16px;font-size:13px;background:transparent;color:#6b7280;border:none;border-bottom:2px solid transparent;cursor:pointer;font-family:inherit;margin-bottom:-1px}
+.lib-tab.active{color:#e8e4dc;border-bottom-color:#fb923c}
+.lib-section-head{margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #1a2335}
+.lib-meal-card{background:#0f1623;border:1px solid #1a2335;border-radius:10px;padding:11px 14px;margin-bottom:6px}
+.lib-meal-row{display:flex;align-items:center;gap:10px}
+.lib-meal-name{flex:1;min-width:0;font-size:14px;color:#e8e4dc;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lib-note{display:flex;align-items:center;gap:6px;margin-top:6px}
+.lib-ings{font-size:11px;color:#2a3347;margin-top:5px}
+.form-box-green{background:#0f1623;border:1px solid #34d399;border-radius:12px;padding:18px;margin-bottom:20px}
+.form-box-orange{background:#0f1623;border:1px solid #fb923c;border-radius:12px;padding:18px;margin-bottom:20px}
+.form-stack{display:flex;flex-direction:column;gap:10px}
+.form-hint{font-size:11px;color:#4b5563}
+.form-err{font-size:12px;color:#f87171;display:none}
+.side-card{background:#0f1623;border:1px solid #1a2335;border-radius:10px;overflow:hidden;margin-bottom:6px}
+.side-view{padding:10px 14px;display:flex;align-items:center;gap:10px}
+.side-edit{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.hint-bar{margin-top:16px;background:rgba(52,211,153,.04);border:1px solid rgba(52,211,153,.14);border-radius:10px;padding:10px 15px;display:flex;gap:10px;align-items:center;font-size:12px;color:#4b5563}
+.empty-state{text-align:center;padding:48px 20px;color:#374151}
+.empty-icon{font-size:44px;margin-bottom:12px}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:300;display:flex;align-items:flex-end;justify-content:center}
+.modal-sheet{background:#111827;border-radius:16px 16px 0 0;width:100%;max-width:760px;max-height:78vh;display:flex;flex-direction:column;box-shadow:0 -8px 40px rgba(0,0,0,.6);animation:slideUp .22s ease-out}
+.modal-header{padding:16px 18px 10px;border-bottom:1px solid #1a2335;flex-shrink:0}
+.modal-title-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.modal-body{overflow-y:auto;padding:8px 12px 32px;-webkit-overflow-scrolling:touch}
+.picker-section-head{font-size:11px;font-family:monospace;letter-spacing:.1em;text-transform:uppercase;padding:8px 4px 6px;border-bottom:1px solid #1a2335;margin-bottom:6px}
+.picker-meal-btn{width:100%;text-align:left;padding:10px 12px;border-radius:8px;margin-bottom:4px;border:1px solid #1a2335;background:transparent;cursor:pointer;font-family:inherit}
+.picker-meal-btn.current{border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.08)}
+.name-screen{min-height:100vh;background:#0c1018;display:flex;align-items:center;justify-content:center;padding:24px;font-family:Georgia,serif}
+.name-card{max-width:340px;width:100%;text-align:center}
+.incoming-toast{position:fixed;top:max(70px,calc(60px + env(safe-area-inset-top)));left:50%;transform:translateX(-50%);z-index:999;background:#1e3a2f;border:1px solid #34d399;border-radius:10px;padding:10px 18px;font-size:13px;color:#34d399;cursor:pointer;white-space:nowrap;box-shadow:0 4px 20px rgba(0,0,0,.5);animation:fadeIn .2s ease}
+.setup-banner{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3);border-radius:10px;padding:14px 16px;margin-bottom:16px;font-size:13px;color:#fca5a5;line-height:1.6}
+.setup-banner a{color:#34d399;text-decoration:none}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+#content{padding-bottom:max(80px,calc(80px + env(safe-area-inset-bottom)))}
+</style>
+</head>
+<body>
+
+<!-- ── NAME SCREEN ── -->
+<div id="name-screen" class="name-screen" style="display:none">
+  <div class="name-card">
+    <div style="font-size:48px;margin-bottom:16px">🍽</div>
+    <div style="font-size:22px;font-weight:700;color:#f9fafb;margin-bottom:6px">Weekly Table</div>
+    <div style="font-size:14px;color:#6b7280;margin-bottom:32px">Who is using the app right now?</div>
+    <input id="name-inp" class="inp" style="text-align:center;font-size:16px;margin-bottom:12px" placeholder="Your name (e.g. Alex)" autocomplete="off"/>
+    <button onclick="submitName()" class="btn-primary">Open Planner</button>
+    <p style="font-size:11px;color:#374151;margin-top:16px">Your name is saved on this device — only needed once.</p>
+  </div>
+</div>
+
+<!-- ── MAIN APP ── -->
+<div id="app" style="display:none">
+  <div id="header">
+    <div style="max-width:760px;margin:0 auto">
+      <div id="header-top">
+        <div>
+          <div id="app-title">🍽 Weekly Table</div>
+          <div id="app-sub"></div>
+        </div>
+        <div style="text-align:right">
+          <div class="sync-row" style="justify-content:flex-end">
+            <div class="sync-dot" id="sync-dot" style="background:#34d399"></div>
+            <span class="sync-label" id="sync-label">live</span>
+            <button class="user-chip" id="user-chip" onclick="resetName()"></button>
+          </div>
+          <div class="sync-meta" id="sync-meta"></div>
+        </div>
+      </div>
+      <div id="tabs">
+        <button class="tab active" onclick="setView('planner')" id="tab-planner">📅 Plan</button>
+        <button class="tab" onclick="setView('grocery')" id="tab-grocery">🛒 Groceries</button>
+        <button class="tab" onclick="setView('library')" id="tab-library">📋 Library</button>
+      </div>
+    </div>
+  </div>
+  <div id="content"></div>
+</div>
+
+<!-- ── MEAL PICKER ── -->
+<div id="modal-overlay" class="modal-overlay" style="display:none" onclick="closePicker()">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title-row">
+        <div style="font-size:15px;font-weight:700;color:#f1f5f9" id="picker-title">Choose a meal</div>
+        <button style="background:transparent;border:none;color:#6b7280;font-size:20px;padding:0 4px;cursor:pointer" onclick="closePicker()">✕</button>
+      </div>
+      <input class="inp" id="picker-search" placeholder="Search meals…" oninput="renderPicker()" autocomplete="off"/>
+    </div>
+    <div class="modal-body" id="picker-body"></div>
+  </div>
+</div>
+
+<!-- ── INCOMING TOAST ── -->
+<div id="toast" class="incoming-toast" style="display:none" onclick="document.getElementById('toast').style.display='none'"></div>
+
+<!-- Firebase SDKs (loaded from CDN — requires internet on first load only) -->
+<script type="module">
+import { initializeApp }       from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+import { getDatabase, ref, onValue, set, get } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
+
+// ══════════════════════════════════════════════════════════════════════════════
+// 🔧 PASTE YOUR FIREBASE CONFIG HERE
+//    Replace every value below with your own from Firebase Console
+// ══════════════════════════════════════════════════════════════════════════════
+const firebaseConfig = {
+  apiKey:            "AIzaSyDaShCQdY6Bi8y8K9w_RNtfrKRcGHhXwYc",
+  authDomain:        "family-meal-planner-a9061.firebaseapp.com",
+  databaseURL:       "https://family-meal-planner-a9061-default-rtdb.firebaseio.com",
+  projectId:         "family-meal-planner-a9061",
+  storageBucket:     "family-meal-planner-a9061.firebasestorage.app",
+  messagingSenderId: "613481724467",
+  appId:             "1:613481724467:web:89786774b336b0f9a8c146",
+};
+// ══════════════════════════════════════════════════════════════════════════════
+
+const CONFIGURED = !firebaseConfig.apiKey.includes("PASTE");
+
+let db = null, dbRef = null;
+
+if (CONFIGURED) {
+  try {
+    const app = initializeApp(firebaseConfig);
+    db    = getDatabase(app);
+    dbRef = ref(db, "family-meal-planner");
+  } catch(e) {
+    console.error("Firebase init failed:", e);
+  }
+}
+
+// Expose to global scope for the rest of the app
+window._firebase = { db, dbRef, set, get, onValue, CONFIGURED };
+window._firebaseReady = true;
+window.dispatchEvent(new Event("firebaseReady"));
+</script>
+
+<script>
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+const DAYS = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+const LS_KEY = "weekly-table-v2";
+
+const DEFAULT_MEALS = [
+  {id:1,  name:"Tacos",                       diff:"quick",    note:"",  ingredients:["ground beef","tortillas","taco seasoning","lettuce","tomatoes","shredded cheese","sour cream","salsa"]},
+  {id:2,  name:"Breakfast Burritos",           diff:"quick",    note:"",  ingredients:["eggs","tortillas","shredded cheese","salsa","sour cream","bell pepper","onion"]},
+  {id:3,  name:"Fish Tacos",                   diff:"quick",    note:"",  ingredients:["white fish fillets","tortillas","cabbage","lime","sour cream","cilantro","garlic"]},
+  {id:4,  name:"Potato Taco",                  diff:"quick",    note:"",  ingredients:["potatoes","tortillas","shredded cheese","salsa","sour cream","cilantro"]},
+  {id:5,  name:"Pancakes",                     diff:"quick",    note:"",  ingredients:["flour","eggs","milk","butter","baking powder","sugar","vanilla extract"]},
+  {id:6,  name:"Chicken Salad",                diff:"quick",    note:"",  ingredients:["chicken breast","lettuce","tomatoes","cucumber","olive oil","lemon"]},
+  {id:7,  name:"Apple + Pecan Salad",          diff:"quick",    note:"",  ingredients:["lettuce","apples","pecans","dried cranberries","feta cheese","balsamic vinaigrette"]},
+  {id:8,  name:"Man Wraps",                    diff:"quick",    note:"",  ingredients:["tortillas","deli turkey","lettuce","tomatoes","shredded cheese","mayo"]},
+  {id:9,  name:"Cafe Rio",                     diff:"quick",    note:"",  ingredients:["rice","black beans","shredded chicken","tortillas","salsa","sour cream","lettuce","shredded cheese"]},
+  {id:10, name:"Spaghetti",                    diff:"involved", note:"",  ingredients:["spaghetti noodles","ground beef","canned tomatoes","onion","garlic","Italian seasoning","parmesan"]},
+  {id:11, name:"Salmon + Rice",                diff:"involved", note:"",  ingredients:["salmon fillets","rice","lemon","garlic","olive oil","dill","butter"]},
+  {id:12, name:"Chicken Burgers",              diff:"involved", note:"",  ingredients:["ground chicken","burger buns","lettuce","tomatoes","onion","mayo","cheddar cheese"]},
+  {id:13, name:"Meatballs + Rice",             diff:"involved", note:"",  ingredients:["ground beef","rice","breadcrumbs","eggs","garlic","onion","parmesan","canned tomatoes"]},
+  {id:14, name:"Cilantro Lime Chicken",        diff:"quick",    note:"Pre-prepped & frozen, crock pot all day", ingredients:["chicken breast","cilantro","lime","garlic","olive oil","rice","black beans"]},
+  {id:15, name:"Greek Chicken Pitas",          diff:"involved", note:"",  ingredients:["chicken breast","pita bread","cucumber","tomatoes","red onion","feta cheese","tzatziki","lemon","garlic"]},
+  {id:16, name:"Italian Chicken",              diff:"involved", note:"",  ingredients:["chicken breast","canned tomatoes","garlic","Italian seasoning","olive oil","parmesan","pasta"]},
+  {id:17, name:"Chicken + Thai Sauce w/ Rice", diff:"involved", note:"",  ingredients:["chicken breast","rice","peanut butter","soy sauce","lime","garlic","ginger","coconut milk"]},
+  {id:18, name:"Korean Beef + Rice",           diff:"involved", note:"",  ingredients:["ground beef","rice","soy sauce","brown sugar","garlic","ginger","sesame oil","green onions"]},
+  {id:19, name:"Hawaiian Haystacks",           diff:"involved", note:"",  ingredients:["chicken breast","rice","cream of chicken soup","pineapple","shredded coconut","shredded cheese","green onions","sour cream"]},
+  {id:20, name:"Taco Soup",                    diff:"involved", note:"",  ingredients:["ground beef","canned tomatoes","black beans","corn","taco seasoning","chicken broth","onion","shredded cheese","sour cream"]},
+  {id:21, name:"Hamburger Soup",               diff:"involved", note:"",  ingredients:["ground beef","potatoes","carrots","celery","onion","canned tomatoes","beef broth","garlic"]},
+  {id:22, name:"Sloppy Joes",                  diff:"quick",    note:"",  ingredients:["ground beef","burger buns","tomato paste","onion","bell pepper","brown sugar","worcestershire sauce","garlic"]},
+  {id:23, name:"Hamburgers",                   diff:"involved", note:"",  ingredients:["ground beef","burger buns","lettuce","tomatoes","onion","cheddar cheese","mayo","ketchup","mustard"]},
+  {id:24, name:"Alison's Chicken",             diff:"involved", note:"",  ingredients:["chicken breast","garlic","olive oil","lemon","rosemary","potatoes","butter"]},
+  {id:25, name:"Chicken Enchiladas",           diff:"involved", note:"",  ingredients:["chicken breast","tortillas","enchilada sauce","shredded cheese","sour cream","onion","garlic","cumin"]},
+  {id:26, name:"Homemade Pizza",               diff:"involved", note:"",  ingredients:["flour","yeast","mozzarella","canned tomatoes","olive oil","bell pepper","onion","Italian seasoning"]},
+  {id:27, name:"Butter Chicken + Naan Bread",  diff:"involved", note:"",  ingredients:["chicken thighs","naan bread","canned tomatoes","heavy cream","onion","garlic","ginger","garam masala","butter","yogurt"]},
+];
+const DEFAULT_SIDES = [
+  {id:101, name:"Mixed Veggies",                  ingredients:["frozen mixed vegetables","butter","salt","pepper"]},
+  {id:102, name:"Caesar Salad",                   ingredients:["romaine lettuce","caesar dressing","parmesan","croutons"]},
+  {id:103, name:"Steamed Broccoli & Cauliflower", ingredients:["broccoli","cauliflower","butter","salt","pepper"]},
+  {id:104, name:"Garden Salad",                   ingredients:["lettuce","tomatoes","cucumber","red onion","olive oil","red wine vinegar"]},
+  {id:105, name:"Roasted Broccoli",               ingredients:["broccoli","olive oil","garlic","salt","pepper"]},
+  {id:106, name:"Corn on the Cob",                ingredients:["corn on the cob","butter","salt"]},
+  {id:107, name:"Steamed Rice",                   ingredients:["rice","butter","salt"]},
+  {id:108, name:"Garlic Bread",                   ingredients:["bread","butter","garlic","parsley"]},
+  {id:109, name:"Coleslaw",                       ingredients:["cabbage","carrots","mayo","apple cider vinegar","sugar"]},
+  {id:110, name:"Sweet Potato Fries",             ingredients:["sweet potatoes","olive oil","salt","paprika"]},
+  {id:111, name:"Roasted Asparagus",              ingredients:["asparagus","olive oil","garlic","lemon","salt","pepper"]},
+  {id:112, name:"Greek Salad",                    ingredients:["cucumber","tomatoes","red onion","feta cheese","olives","olive oil","oregano"]},
+];
+
+const NO_SIDE_IDS = new Set([6,7,20,21]);
+const PROTEINS = new Set(["ground beef","ground chicken","chicken breast","chicken thighs","shredded chicken","deli turkey","salmon fillets","white fish fillets","eggs"]);
+const PRODUCE  = new Set(["lettuce","romaine lettuce","tomatoes","onion","red onion","garlic","bell pepper","cucumber","cilantro","lime","lemon","apples","cabbage","carrots","celery","potatoes","sweet potatoes","green onions","rosemary","ginger","pineapple","dill","dried cranberries","corn","corn on the cob","broccoli","cauliflower","asparagus","parsley"]);
+const DAIRY    = new Set(["shredded cheese","cheddar cheese","feta cheese","mozzarella","parmesan","sour cream","butter","heavy cream","cream of chicken soup","yogurt","mayo","tzatziki","milk","cream cheese"]);
+const DT = {
+  home:   {label:"Home Cooked",icon:"🍳",color:"#34d399",border:"#1a2335",bg:"#0f1623"},
+  eatout: {label:"Eating Out", icon:"🍽", color:"#f59e0b",border:"rgba(245,158,11,0.3)",bg:"rgba(245,158,11,0.05)"},
+  pizza:  {label:"Pizza Night",icon:"🍕",color:"#f87171",border:"rgba(248,113,113,0.3)",bg:"rgba(248,113,113,0.05)"},
+};
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let S = {
+  meals: JSON.parse(JSON.stringify(DEFAULT_MEALS)),
+  sides: JSON.parse(JSON.stringify(DEFAULT_SIDES)),
+  plan: {}, dayTypes: Object.fromEntries(DAYS.map(d=>[d,"home"])),
+  busyDays: ["Tuesday","Thursday"], checked: {}, generated: false,
+  lastEditedBy: null, lastEditedAt: null,
+};
+let userName = localStorage.getItem("mp-username") || null;
+let lastSeenAt = null;
+let isWriting = false;
+let view = "planner", libTab = "meals";
+let openDayPicker = null, pickerDay = null;
+let editingNoteId = null, editingSideId = null;
+let showAddMeal = false, showAddSide = false;
+
+// ─── HELPERS ──────────────────────────────────────────────────────────────────
+function esc(s) { return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+
+function timeAgo(ts) {
+  if (!ts) return "";
+  const s = Math.floor((Date.now()-ts)/1000);
+  if (s<10) return "just now";
+  if (s<60) return s+"s ago";
+  if (s<3600) return Math.floor(s/60)+"m ago";
+  return Math.floor(s/3600)+"h ago";
+}
+
+function lsSave() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch(e) {}
+}
+function lsLoad() {
+  try { const r=localStorage.getItem(LS_KEY); if(r) S={...S,...JSON.parse(r)}; } catch(e) {}
+}
+
+async function cloudSave(patch) {
+  const fb = window._firebase;
+  if (!fb || !fb.CONFIGURED || !fb.dbRef) { lsSave(); render(); return; }
+  isWriting = true;
+  setSyncStatus("saving");
+  try {
+    const snap = await fb.get(fb.dbRef);
+    const existing = snap.val() || {};
+    const next = { ...S, ...patch, lastEditedBy: userName, lastEditedAt: Date.now() };
+    Object.assign(S, next);
+    lastSeenAt = next.lastEditedAt;
+    await fb.set(fb.dbRef, next);
+    lsSave();
+    setSyncStatus("synced");
+  } catch(e) {
+    lsSave();
+    setSyncStatus("error");
+  } finally {
+    setTimeout(()=>{ isWriting=false; }, 600);
+  }
+  render();
+}
+
+function applyRemote(data) {
+  if (!data) return;
+  const keys = ["meals","sides","plan","dayTypes","busyDays","checked","generated","lastEditedBy","lastEditedAt"];
+  keys.forEach(k=>{ if(data[k]!==undefined) S[k]=data[k]; });
+}
+
+function setSyncStatus(status) {
+  const dot = document.getElementById("sync-dot");
+  const lbl = document.getElementById("sync-label");
+  if (!dot||!lbl) return;
+  const map = {synced:["#34d399","live"], saving:["#f59e0b","saving…"], error:["#f87171","offline"], loading:["#6b7280","loading…"]};
+  const [color, text] = map[status]||["#6b7280","…"];
+  dot.style.background = color;
+  lbl.textContent = text;
+}
+
+function updateSyncMeta() {
+  const el = document.getElementById("sync-meta");
+  if (!el) return;
+  const fb = window._firebase;
+  if (!fb || !fb.CONFIGURED) {
+    el.textContent = "offline mode — changes saved locally only";
+    el.style.color = "#f87171";
+    return;
+  }
+  if (S.lastEditedBy && S.lastEditedAt) {
+    el.textContent = "last edit: "+S.lastEditedBy+" · "+timeAgo(S.lastEditedAt);
+    el.style.color = "";
+  } else {
+    el.textContent = "";
+  }
+}
+
+// ─── AUTH ─────────────────────────────────────────────────────────────────────
+function checkName() {
+  if (!userName) {
+    document.getElementById("name-screen").style.display="flex";
+    document.getElementById("app").style.display="none";
+    setTimeout(()=>document.getElementById("name-inp")?.focus(),100);
+  } else {
+    document.getElementById("name-screen").style.display="none";
+    document.getElementById("app").style.display="flex";
+    document.getElementById("user-chip").textContent = userName;
+    init();
+  }
+}
+window.submitName = function() {
+  const v = document.getElementById("name-inp").value.trim();
+  if (!v) return;
+  userName = v;
+  localStorage.setItem("mp-username", v);
+  checkName();
+};
+window.resetName = function() {
+  userName = null;
+  localStorage.removeItem("mp-username");
+  checkName();
+};
+document.getElementById("name-inp")?.addEventListener("keydown", e=>{ if(e.key==="Enter") submitName(); });
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+function init() {
+  lsLoad();
+  render();
+
+  const startFirebase = () => {
+    const fb = window._firebase;
+    if (!fb || !fb.CONFIGURED) {
+      setSyncStatus("error");
+      showSetupBanner();
+      return;
+    }
+
+    setSyncStatus("loading");
+    fb.onValue(fb.dbRef, (snapshot) => {
+      const data = snapshot.val();
+      if (data && !isWriting) {
+        const isRemoteChange = data.lastEditedAt && data.lastEditedAt !== lastSeenAt && data.lastEditedBy !== userName;
+        applyRemote(data);
+        lsSave();
+        lastSeenAt = data.lastEditedAt;
+        if (isRemoteChange) showToast("🔄 "+data.lastEditedBy+" updated the plan");
+      } else if (!data) {
+        // First launch — push defaults
+        cloudSave({});
+      }
+      setSyncStatus("synced");
+      render();
+    }, (err) => {
+      console.error(err);
+      setSyncStatus("error");
+    });
+  };
+
+  if (window._firebaseReady) startFirebase();
+  else window.addEventListener("firebaseReady", startFirebase, {once:true});
+}
+
+function showSetupBanner() {
+  // Will be rendered inline in the planner
+  render();
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg+" — tap to dismiss";
+  t.style.display = "block";
+  setTimeout(()=>{ t.style.display="none"; }, 6000);
+}
+
+// ─── GROCERY BUILDER ──────────────────────────────────────────────────────────
+function buildGrocery() {
+  const map = {};
+  DAYS.forEach(day => {
+    const entry = S.plan[day];
+    if (!entry || S.dayTypes[day]!=="home") return;
+    const add = (ing, label) => {
+      if (!map[ing]) map[ing]={days:[],meals:[]};
+      if (!map[ing].days.includes(day)) map[ing].days.push(day);
+      if (!map[ing].meals.includes(label)) map[ing].meals.push(label);
+    };
+    entry.meal?.ingredients?.forEach(i=>add(i,entry.meal.name));
+    entry.side?.ingredients?.forEach(i=>add(i,entry.side.name+" (side)"));
+  });
+  const cats={Proteins:[],Produce:[],"Dairy & Refrigerated":[],"Pantry & Dry Goods":[]};
+  Object.entries(map).forEach(([ing,data])=>{
+    const item={name:ing,count:data.days.length,meals:data.meals};
+    if(PROTEINS.has(ing)) cats["Proteins"].push(item);
+    else if(PRODUCE.has(ing)) cats["Produce"].push(item);
+    else if(DAIRY.has(ing)) cats["Dairy & Refrigerated"].push(item);
+    else cats["Pantry & Dry Goods"].push(item);
+  });
+  return cats;
+}
+
+// ─── PLAN GENERATOR ───────────────────────────────────────────────────────────
+function generatePlan() {
+  const quick=S.meals.filter(m=>m.diff==="quick"), involved=S.meals.filter(m=>m.diff==="involved");
+  const usedIds=new Set(), usedIngM=new Set(), usedIngS=new Set();
+  DAYS.forEach(day=>{
+    if(S.dayTypes[day]!=="home"){S.plan[day]=null;return;}
+    const isBusy=S.busyDays.includes(day);
+    let pool=(isBusy?quick:involved).filter(m=>!usedIds.has(m.id));
+    if(!pool.length) pool=S.meals.filter(m=>!usedIds.has(m.id));
+    if(!pool.length) pool=S.meals;
+    const scored=pool.map(m=>({...m,score:m.ingredients.filter(i=>usedIngM.has(i)).length+Math.random()*.6})).sort((a,b)=>b.score-a.score);
+    const meal=scored.slice(0,Math.min(4,scored.length))[Math.floor(Math.random()*Math.min(4,scored.length))];
+    usedIds.add(meal.id); meal.ingredients.forEach(i=>usedIngM.add(i));
+    let side=null;
+    if(!NO_SIDE_IDS.has(meal.id)&&S.sides.length){
+      const sc=S.sides.map(s=>({...s,score:s.ingredients.filter(i=>usedIngS.has(i)).length+Math.random()*.5})).sort((a,b)=>b.score-a.score);
+      side=sc.slice(0,Math.min(3,sc.length))[Math.floor(Math.random()*Math.min(3,sc.length))];
+      side.ingredients.forEach(i=>usedIngS.add(i));
+    }
+    S.plan[day]={meal,side};
+  });
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function setView(v) {
+  view=v; openDayPicker=null;
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  document.getElementById("tab-"+v).classList.add("active");
+  render();
+}
+
+function render() {
+  const c = document.getElementById("content");
+  if (!c) return;
+  updateSubtitle();
+  updateSyncMeta();
+  if (view==="planner") c.innerHTML = renderPlanner();
+  else if (view==="grocery") c.innerHTML = renderGrocery();
+  else c.innerHTML = renderLibrary();
+  updateGroceryTab();
+  document.onclick = e => { if(openDayPicker && !e.target.closest(".day-config-row")){openDayPicker=null;render();} };
+}
+
+function updateSubtitle() {
+  const el = document.getElementById("app-sub"); if(!el) return;
+  el.textContent = S.meals.filter(m=>m.diff==="quick").length+" QUICK · "+S.meals.filter(m=>m.diff==="involved").length+" INVOLVED · "+S.sides.length+" SIDES";
+}
+function updateGroceryTab() {
+  const g=buildGrocery(), total=Object.values(g).flat().length, done=Object.values(S.checked).filter(Boolean).length;
+  const t=document.getElementById("tab-grocery"); if(!t) return;
+  t.textContent="🛒 Groceries"+(done>0?" ("+done+"/"+total+")":"");
+}
+
+// ─── PLANNER VIEW ─────────────────────────────────────────────────────────────
+function renderPlanner() {
+  const fb = window._firebase;
+  let html = "";
+
+  // Setup banner if Firebase not configured
+  if (!fb || !fb.CONFIGURED) {
+    html += `<div class="setup-banner">
+      <strong style="color:#fca5a5">⚠️ Sync not set up yet</strong><br>
+      The app works locally right now. To sync between phones, open this HTML file in a text editor, find the <code style="color:#34d399">firebaseConfig</code> section near the top and fill in your Firebase values.<br><br>
+      <a href="https://console.firebase.google.com" target="_blank">→ Get your Firebase config</a>
+    </div>`;
+  }
+
+  // Day config
+  html += `<div class="config-box"><div class="config-label">Configure each day</div>`;
+  DAYS.forEach(day=>{
+    const dt=S.dayTypes[day],cfg=DT[dt],isBusy=S.busyDays.includes(day),isOpen=openDayPicker===day;
+    html+=`<div class="day-config-row" id="dcr-${day}">
+      <button class="busy-btn${isBusy&&dt==="home"?" on":""}" onclick="toggleBusy('${day}')">${isBusy&&dt==="home"?"⚡ ":""}${day.slice(0,3)}</button>
+      <button class="day-type-btn" style="border-color:${cfg.border};background:${cfg.bg};color:${cfg.color}" onclick="toggleDayPicker('${day}',event)">${cfg.icon} ${cfg.label} <span style="font-size:10px;opacity:.5">▾</span></button>`;
+    if(isOpen){
+      html+=`<div class="dt-dropdown">`;
+      ["home","eatout","pizza"].forEach(type=>{
+        const c=DT[type],sel=dt===type;
+        html+=`<button class="dt-option${sel?" selected":""}" style="${sel?"color:"+c.color:""}" onclick="setDayType('${day}','${type}')">
+          <span style="font-size:16px">${c.icon}</span>
+          <div><div class="dt-option-label">${c.label}</div><div class="dt-option-sub">${type==="home"?"Cook at home":type==="eatout"?"No groceries needed":"Order in tonight"}</div></div>
+          ${sel?`<span style="margin-left:auto;color:${c.color}">✓</span>`:""}
+        </button>`;
+      });
+      html+=`</div>`;
+    }
+    html+=`</div>`;
+  });
+  html+=`<div style="font-size:11px;color:#374151;margin-top:8px">⚡ = busy night · 🍽 = eating out · 🍕 = pizza night</div></div>`;
+  html+=`<button class="btn-primary" onclick="doGenerate()" style="margin-bottom:20px">${S.generated?"✨ Re-Generate Smart Plan":"✨ Generate This Week\'s Plan"}</button>`;
+
+  if(!S.generated){
+    html+=`<div class="empty-state"><div class="empty-icon">📅</div><div style="font-size:14px">Press the button to build your week.</div><div style="font-size:12px;margin-top:6px;color:#2a3347">No repeats. Quick meals on busy nights.</div></div>`;
+    return html;
+  }
+
+  DAYS.forEach(day=>{
+    const dt=S.dayTypes[day],cfg=DT[dt],entry=S.plan[day];
+    if(dt!=="home"){
+      html+=`<div class="special-card" style="border-color:${cfg.border};background:${cfg.bg};border-left:3px solid ${cfg.color}">
+        <div style="min-width:52px;font-size:10px;font-family:monospace;color:#4b5563">${day.slice(0,3).toUpperCase()}</div>
+        <div><div style="font-size:22px">${cfg.icon}</div><div style="font-size:15px;font-weight:700;color:${cfg.color}">${cfg.label}</div><div style="font-size:11px;color:#4b5563;margin-top:2px">No groceries needed</div></div>
+      </div>`;
+      return;
+    }
+    if(!entry||!entry.meal){
+      html+=`<div class="card"><div class="card-inner">
+        <div class="day-label">${day.slice(0,3).toUpperCase()}</div>
+        <div style="flex:1;color:#374151;font-size:13px;font-style:italic">No meal assigned</div>
+        <button class="btn-sm" onclick="openPicker('${day}')">Choose</button>
+      </div></div>`;
+      return;
+    }
+    const {meal,side}=entry,isQ=meal.diff==="quick",dc=isQ?"#34d399":"#a78bfa",isBusy=S.busyDays.includes(day);
+    html+=`<div class="card" style="border-left:3px solid ${dc}">
+      <div class="card-inner">
+        <div class="day-label">${isBusy?'<span style="color:#fb923c">⚡</span> ':""}${day.slice(0,3).toUpperCase()}</div>
+        <div style="flex:1;min-width:0">
+          <div class="meal-name">${esc(meal.name)}</div>
+          <div class="meal-meta">
+            <span class="badge-${meal.diff}">${isQ?"⚡ QUICK":"🕐 INVOLVED"}</span>
+            ${meal.note?`<span class="note-text">— ${esc(meal.note)}</span>`:""}
+          </div>
+        </div>
+        <button class="btn-icon" onclick="doSwapMeal('${day}')" title="Random swap">↻</button>
+        <button class="btn-sm" onclick="openPicker('${day}')">Choose</button>
+      </div>
+      <div class="side-row">
+        <span style="font-size:10px;color:#374151;font-family:monospace;flex-shrink:0">SIDE</span>
+        ${side
+          ?`<span class="side-name">🥗 ${esc(side.name)}</span>
+            <button class="btn-sm" style="padding:3px 7px" onclick="doSwapSide('${day}')">↻</button>
+            <button style="background:transparent;border:none;color:#374151;padding:3px 5px;font-size:13px;cursor:pointer" onclick="doRemoveSide('${day}')">✕</button>`
+          :`<button class="btn-sm" style="border-style:dashed" onclick="doSwapSide('${day}')">+ Add side</button>`
+        }
+      </div>
+    </div>`;
+  });
+  html+=`<div class="hint-bar"><span>♻️</span><span>Every home meal is unique. Groceries only include home-cooked days.</span></div>`;
+  return html;
+}
+
+// ─── GROCERY VIEW ─────────────────────────────────────────────────────────────
+function renderGrocery() {
+  const grocery=buildGrocery(),total=Object.values(grocery).flat().length,done=Object.values(S.checked).filter(Boolean).length;
+  const ICON={Proteins:"🥩",Produce:"🥦","Dairy & Refrigerated":"🧀","Pantry & Dry Goods":"🧂"};
+  let html=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+    <div><div style="font-size:18px;font-weight:700;color:#f1f5f9">Grocery List</div><div style="font-size:12px;color:#4b5563;margin-top:2px">${total} items · ${done} checked off</div></div>
+    ${done>0?`<button class="btn-sm" onclick="doClearChecked()">Clear all</button>`:""}
+  </div>`;
+  if(total>0) html+=`<div class="grocery-progress"><div class="grocery-progress-bar" style="width:${Math.round(done/total*100)}%"></div></div>`;
+  if(total===0){
+    html+=`<div class="empty-state"><div class="empty-icon">🛒</div><div>Generate a meal plan first.</div>
+      <button onclick="setView('planner')" style="margin-top:14px;padding:9px 20px;background:#059669;border:none;border-radius:8px;color:#fff;font-size:13px;font-family:inherit;cursor:pointer">Go to Planner</button></div>`;
+    return html;
+  }
+  Object.entries(grocery).forEach(([cat,items])=>{
+    if(!items.length) return;
+    html+=`<div style="margin-bottom:20px"><div class="grocery-cat-head">${ICON[cat]} ${cat}</div>`;
+    items.sort((a,b)=>b.count-a.count).forEach(item=>{
+      const on=S.checked[item.name],isSideOnly=item.meals.every(m=>m.endsWith("(side)"));
+      html+=`<div class="grocery-item${on?" checked":""}" onclick="doToggleCheck('${esc(item.name)}')">
+        <div class="grocery-cb${on?" on":""}">${on?"✓":""}</div>
+        <span class="grocery-name${on?" checked":""}">${esc(item.name)}</span>
+        ${isSideOnly?`<span class="tag-side">side</span>`:""}
+        ${item.count>1?`<span class="tag-multi">×${item.count}</span>`:""}
+      </div>`;
+    });
+    html+=`</div>`;
+  });
+  return html;
+}
+
+// ─── LIBRARY VIEW ─────────────────────────────────────────────────────────────
+function renderLibrary() {
+  let html=`<div style="font-size:18px;font-weight:700;color:#f1f5f9;margin-bottom:4px">Meal Library</div>
+  <div style="font-size:12px;color:#4b5563;margin-bottom:14px">Tap <span style="color:#34d399">⚡ Quick</span> / <span style="color:#a78bfa">🕐 Involved</span> to reclassify.</div>
+  <div class="lib-tabs">
+    <button class="lib-tab${libTab==="meals"?" active":""}" onclick="setLibTab('meals')">🍖 Mains (${S.meals.length})</button>
+    <button class="lib-tab${libTab==="sides"?" active":""}" onclick="setLibTab('sides')">🥗 Sides (${S.sides.length})</button>
+  </div>`;
+
+  if(libTab==="meals"){
+    html+=`<div style="display:flex;justify-content:flex-end;margin-bottom:14px"><button class="btn-add-green" onclick="toggleAddMeal()">${showAddMeal?"✕ Cancel":"+ Add Meal"}</button></div>`;
+    if(showAddMeal){
+      html+=`<div class="form-box-green"><div style="font-size:14px;font-weight:600;color:#34d399;margin-bottom:14px">New Main Meal</div>
+        <div class="form-stack">
+          <input class="inp" id="fm-name" placeholder="Meal name" autocomplete="off"/>
+          <select class="inp" id="fm-diff"><option value="quick">Quick — fine on busy nights</option><option value="involved">Involved — needs time / energy</option></select>
+          <input class="inp" id="fm-note" placeholder="Why it\'s quick, e.g. Crock pot all day" autocomplete="off"/>
+          <input class="inp" id="fm-ings" placeholder="Ingredients: chicken, rice, garlic…" autocomplete="off"/>
+          <div class="form-hint">Separate ingredients with commas.</div>
+          <div id="fm-err" class="form-err"></div>
+          <button onclick="doSaveMeal()" style="padding:10px;border-radius:8px;border:none;background:#059669;color:#fff;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">Save Meal</button>
+        </div></div>`;
+    }
+    ["quick","involved"].forEach(diff=>{
+      const group=S.meals.filter(m=>m.diff===diff); if(!group.length) return;
+      const color=diff==="quick"?"#34d399":"#a78bfa";
+      const heading=diff==="quick"?"⚡ Quick Meals":"🕐 Involved Meals";
+      const sub=diff==="quick"?"Can do on busy nights":"Need time or energy";
+      html+=`<div style="margin-bottom:22px"><div class="lib-section-head"><span style="font-size:13px;font-weight:700;color:${color}">${heading}</span> <span style="font-size:11px;color:#374151">${sub} · ${group.length} meals</span></div>`;
+      group.forEach(meal=>{
+        const isEd=editingNoteId===meal.id;
+        html+=`<div class="lib-meal-card">
+          <div class="lib-meal-row">
+            <div class="lib-meal-name">${esc(meal.name)}</div>
+            <button class="diff-toggle-${meal.diff}" onclick="doToggleDiff(${meal.id})">${meal.diff==="quick"?"⚡ Quick":"🕐 Involved"} <span style="font-size:10px;opacity:.5">↕</span></button>
+            ${meal.id>27?`<button class="btn-sm" style="padding:3px 8px" onclick="doDeleteMeal(${meal.id})">✕</button>`:""}
+          </div>
+          <div class="lib-note">
+            ${isEd
+              ?`<input class="inp" id="note-inp-${meal.id}" style="flex:1;font-size:12px;padding:5px 9px" value="${esc(meal.note||"")}" placeholder="e.g. Crock pot all day" autocomplete="off"/>
+                <button onclick="doSaveNote(${meal.id})" style="background:#059669;border:none;border-radius:6px;color:#fff;padding:5px 10px;font-size:12px;cursor:pointer;font-weight:600;flex-shrink:0">Save</button>
+                <button onclick="editingNoteId=null;render()" class="btn-sm" style="padding:5px 8px">✕</button>`
+              :meal.note
+                ?`<span style="font-size:11px;color:#6b7280;font-style:italic;flex:1">📌 ${esc(meal.note)}</span><button onclick="editingNoteId=${meal.id};render()" style="background:transparent;border:none;color:#374151;font-size:11px;cursor:pointer;padding:2px 4px">✏️</button>`
+                :`<button onclick="editingNoteId=${meal.id};render()" style="background:transparent;border:none;color:#2a3347;font-size:11px;cursor:pointer;padding:0;font-family:inherit">+ Add note</button>`
+            }
+          </div>
+          <div class="lib-ings">${esc(meal.ingredients.slice(0,5).join(", "))}${meal.ingredients.length>5?" +"+(meal.ingredients.length-5)+" more":""}</div>
+        </div>`;
+      });
+      html+=`</div>`;
+    });
+  }
+
+  if(libTab==="sides"){
+    html+=`<div style="display:flex;justify-content:flex-end;margin-bottom:14px"><button class="btn-add-orange" onclick="toggleAddSide()">${showAddSide?"✕ Cancel":"+ Add Side Dish"}</button></div>`;
+    if(showAddSide){
+      html+=`<div class="form-box-orange"><div style="font-size:14px;font-weight:600;color:#fb923c;margin-bottom:14px">New Side Dish</div>
+        <div class="form-stack">
+          <input class="inp" id="fs-name" placeholder="Side dish name" autocomplete="off"/>
+          <input class="inp" id="fs-ings" placeholder="Ingredients: broccoli, olive oil, garlic…" autocomplete="off"/>
+          <div class="form-hint">Separate with commas.</div>
+          <div id="fs-err" class="form-err"></div>
+          <button onclick="doSaveSide()" style="padding:10px;border-radius:8px;border:none;background:#d97706;color:#fff;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer">Save Side Dish</button>
+        </div></div>`;
+    }
+    S.sides.forEach(side=>{
+      const isEd=editingSideId===side.id;
+      html+=`<div class="side-card">
+        ${isEd
+          ?`<div class="side-edit">
+              <input class="inp" id="se-name" style="font-size:13px" value="${esc(side.name)}" autocomplete="off"/>
+              <input class="inp" id="se-ings" style="font-size:12px" value="${esc(side.ingredients.join(", "))}" autocomplete="off"/>
+              <div style="display:flex;gap:8px">
+                <button onclick="doSaveEditSide(${side.id})" style="flex:1;padding:8px;border-radius:7px;border:none;background:#059669;color:#fff;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer">Save</button>
+                <button onclick="editingSideId=null;render()" style="padding:8px 14px;border-radius:7px;border:1px solid #2a3347;background:transparent;color:#6b7280;font-family:inherit;font-size:13px;cursor:pointer">Cancel</button>
+              </div>
+            </div>`
+          :`<div class="side-view">
+              <span style="font-size:16px">🥗</span>
+              <div style="flex:1;min-width:0"><div style="font-size:14px;color:#e8e4dc;font-weight:600">${esc(side.name)}</div><div style="font-size:11px;color:#374151;margin-top:2px">${esc(side.ingredients.slice(0,4).join(", "))}${side.ingredients.length>4?" +"+(side.ingredients.length-4)+" more":""}</div></div>
+              <button onclick="editingSideId=${side.id};render()" class="btn-sm" style="padding:3px 8px;font-size:12px">✏️</button>
+              <button onclick="doDeleteSide(${side.id})" class="btn-sm" style="padding:3px 8px">✕</button>
+            </div>`
+        }
+      </div>`;
+    });
+  }
+  return html;
+}
+
+// ─── MEAL PICKER ──────────────────────────────────────────────────────────────
+function openPicker(day) {
+  pickerDay=day;
+  document.getElementById("picker-title").textContent="Choose meal for "+day;
+  document.getElementById("picker-search").value="";
+  document.getElementById("modal-overlay").style.display="flex";
+  renderPicker();
+  setTimeout(()=>document.getElementById("picker-search")?.focus(),150);
+}
+function closePicker() { document.getElementById("modal-overlay").style.display="none"; pickerDay=null; }
+function renderPicker() {
+  const search=document.getElementById("picker-search")?.value.toLowerCase()||"";
+  const current=S.plan[pickerDay]?.meal?.id;
+  let html="";
+  ["quick","involved"].forEach(diff=>{
+    const group=S.meals.filter(m=>m.diff===diff&&m.name.toLowerCase().includes(search));
+    if(!group.length) return;
+    const color=diff==="quick"?"#34d399":"#a78bfa";
+    html+=`<div class="picker-section-head" style="color:${color}">${diff==="quick"?"⚡ Quick":"🕐 Involved"}</div>`;
+    group.forEach(meal=>{
+      const isCur=meal.id===current;
+      html+=`<button class="picker-meal-btn${isCur?" current":""}" onclick="doPickMeal(${meal.id})">
+        <div style="font-size:14px;color:${isCur?"#34d399":"#e8e4dc"};font-weight:${isCur?700:500}">${esc(meal.name)}${isCur?" ✓":""}</div>
+        ${meal.note?`<div style="font-size:11px;color:#6b7280;margin-top:2px;font-style:italic">📌 ${esc(meal.note)}</div>`:""}
+        <div style="font-size:11px;color:#374151;margin-top:2px">${esc(meal.ingredients.slice(0,4).join(", "))}${meal.ingredients.length>4?"…":""}</div>
+      </button>`;
+    });
+  });
+  if(!html) html=`<div style="text-align:center;padding:32px 0;color:#4b5563;font-size:13px">No meals match "${esc(search)}"</div>`;
+  document.getElementById("picker-body").innerHTML=html;
+}
+
+// ─── ACTIONS ──────────────────────────────────────────────────────────────────
+function toggleBusy(day) {
+  if(S.dayTypes[day]!=="home") return;
+  const i=S.busyDays.indexOf(day);
+  if(i>=0) S.busyDays.splice(i,1); else S.busyDays.push(day);
+  cloudSave({busyDays:S.busyDays});
+}
+function toggleDayPicker(day,e) { e.stopPropagation(); openDayPicker=openDayPicker===day?null:day; render(); }
+function setDayType(day,type) { S.dayTypes[day]=type; openDayPicker=null; cloudSave({dayTypes:S.dayTypes}); }
+function doGenerate() { generatePlan(); S.generated=true; S.checked={}; cloudSave({plan:S.plan,generated:true,checked:{}}); }
+function doSwapMeal(day) {
+  const isBusy=S.busyDays.includes(day);
+  const usedIds=new Set(DAYS.filter(d=>d!==day).map(d=>S.plan[d]?.meal?.id).filter(Boolean));
+  let pool=S.meals.filter(m=>!usedIds.has(m.id)&&m.id!==S.plan[day]?.meal?.id);
+  if(isBusy){const q=pool.filter(m=>m.diff==="quick");if(q.length)pool=q;}
+  if(!pool.length) return;
+  S.plan[day]={...(S.plan[day]||{}),meal:pool[Math.floor(Math.random()*pool.length)]};
+  cloudSave({plan:S.plan});
+}
+function doSwapSide(day) {
+  const opts=S.sides.filter(s=>s.id!==S.plan[day]?.side?.id);
+  if(!opts.length) return;
+  S.plan[day]={...(S.plan[day]||{}),side:opts[Math.floor(Math.random()*opts.length)]};
+  cloudSave({plan:S.plan});
+}
+function doRemoveSide(day) { if(S.plan[day]) S.plan[day]={...S.plan[day],side:null}; cloudSave({plan:S.plan}); }
+function doToggleCheck(name) { S.checked[name]=!S.checked[name]; cloudSave({checked:S.checked}); }
+function doClearChecked() { S.checked={}; cloudSave({checked:{}}); }
+function doToggleDiff(id) { const m=S.meals.find(m=>m.id===id); if(m) m.diff=m.diff==="quick"?"involved":"quick"; cloudSave({meals:S.meals}); }
+function doSaveNote(id) {
+  const inp=document.getElementById("note-inp-"+id); if(!inp) return;
+  const m=S.meals.find(m=>m.id===id); if(m) m.note=inp.value.trim();
+  editingNoteId=null; cloudSave({meals:S.meals});
+}
+function toggleAddMeal() { showAddMeal=!showAddMeal; render(); }
+function doSaveMeal() {
+  const name=document.getElementById("fm-name")?.value.trim();
+  const diff=document.getElementById("fm-diff")?.value;
+  const note=document.getElementById("fm-note")?.value.trim();
+  const ings=document.getElementById("fm-ings")?.value.split(",").map(s=>s.trim().toLowerCase()).filter(Boolean);
+  const err=document.getElementById("fm-err");
+  if(!name){if(err){err.textContent="Enter a meal name.";err.style.display="block";}return;}
+  if(!ings.length){if(err){err.textContent="Add at least one ingredient.";err.style.display="block";}return;}
+  S.meals.push({id:Date.now(),name,diff,note:note||"",ingredients:ings});
+  showAddMeal=false; cloudSave({meals:S.meals});
+}
+function doDeleteMeal(id) { S.meals=S.meals.filter(m=>m.id!==id); cloudSave({meals:S.meals}); }
+function toggleAddSide() { showAddSide=!showAddSide; render(); }
+function doSaveSide() {
+  const name=document.getElementById("fs-name")?.value.trim();
+  const ings=document.getElementById("fs-ings")?.value.split(",").map(s=>s.trim().toLowerCase()).filter(Boolean);
+  const err=document.getElementById("fs-err");
+  if(!name){if(err){err.textContent="Enter a side dish name.";err.style.display="block";}return;}
+  if(!ings.length){if(err){err.textContent="Add at least one ingredient.";err.style.display="block";}return;}
+  S.sides.push({id:Date.now(),name,ingredients:ings});
+  showAddSide=false; cloudSave({sides:S.sides});
+}
+function doSaveEditSide(id) {
+  const name=document.getElementById("se-name")?.value.trim();
+  const ings=document.getElementById("se-ings")?.value.split(",").map(s=>s.trim().toLowerCase()).filter(Boolean);
+  if(!name||!ings.length) return;
+  const s=S.sides.find(s=>s.id===id); if(s){s.name=name;s.ingredients=ings;}
+  editingSideId=null; cloudSave({sides:S.sides});
+}
+function doDeleteSide(id) {
+  S.sides=S.sides.filter(s=>s.id!==id);
+  DAYS.forEach(d=>{ if(S.plan[d]?.side?.id===id) S.plan[d].side=null; });
+  cloudSave({sides:S.sides,plan:S.plan});
+}
+function setLibTab(t) { libTab=t; render(); }
+function doPickMeal(mealId) {
+  const meal=S.meals.find(m=>m.id===mealId); if(!meal||!pickerDay) return;
+  if(!S.plan[pickerDay]) S.plan[pickerDay]={};
+  S.plan[pickerDay]={...S.plan[pickerDay],meal};
+  S.generated=true;
+  closePicker(); cloudSave({plan:S.plan,generated:true});
+}
+
+// ─── BOOT ─────────────────────────────────────────────────────────────────────
+checkName();
+</script>
+</body>
+</html>
